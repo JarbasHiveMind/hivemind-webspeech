@@ -1,127 +1,88 @@
-# Getting Started
+# Getting started
+<!-- agent-hint
+covers: from a running hivemind-core to a spoken command in the browser
+source: src/index.html, src/index.js:onConnect, src/index.js:startMic
+generated: no
+verify: node --test tests/index_ui.test.mjs
+see: configuration.md
+-->
 
-This walks you from zero to a working browser voice session against a
-HiveMind hub.
+Do these steps to speak one command to your assistant from a browser on your own computer.
 
-You need:
+## Before you start
 
-- A reachable [HiveMind-core](https://github.com/JarbasHiveMind/HiveMind-core) hub,
-  with its listener running `ovos-dinkum-listener >= 0.0.3a19`.
-- A browser with microphone support.
-- Network access on first page load (the VAD model and client libraries load
-  from CDNs).
+- [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) runs, and you can use its
+  command line.
+- Something on the server turns audio into text. One of these is enough:
+  - an OpenVoiceOS assistant with
+    [ovos-dinkum-listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener)
+  - the [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol)
+    plugin in hivemind-core
+- Your computer has Node.js, a microphone and internet access. The page loads its libraries from
+  public servers.
 
-## 1. Pair: get credentials from the hub
+## 1. Create the client
 
-Credentials are issued on the **hub** side. On the machine running
-HiveMind-core:
-
-```bash
-hivemind-core add-client
-```
-
-It prints an **Access Key** and a **Password**. Copy both. They go straight
-into the browser form's **Access Key** and **Password** fields.
-
-## 2. Allow the audio message on the hub
-
-By default the hub does not accept audio over the bus. Permit the message
-this client sends:
+On the server:
 
 ```bash
-hivemind-core allow-msg "recognizer_loop:b64_audio"
+hivemind-core add-client --name webspeech --allow recognizer_loop:b64_audio
 ```
 
-Without this, the connection succeeds but spoken utterances are silently
-dropped and you get no reply.
+The command prints a node ID, an access key and a password. Keep the last two for step 3. A
+client may send nothing that you did not allow, so do not leave out `--allow`.
 
-## 3. Open the page
+For a client that exists, use its node ID:
 
-Use the hosted demo:
+```bash
+hivemind-core allow-msg recognizer_loop:b64_audio NODE_ID
+```
 
-<https://jarbashivemind.github.io/hivemind-webspeech>
+## 2. Open the page
 
-or serve your own copy, see [Build](#building-your-own-copy) below.
+```bash
+git clone https://github.com/JarbasHiveMind/hivemind-webspeech
+cd hivemind-webspeech
+npm run serve
+```
 
-> **TLS / mixed-content rule.** A browser will not open a plain `ws://`
-> WebSocket from a page served over `https://`, and only allows `ws://` at
-> all to `127.0.0.1`. So:
-> - **Same machine / local test**: serve the page over `http://localhost` and
->   use `ws://` to a hub on `127.0.0.1`.
-> - **Remote hub**: both the page (`https://`) and the hub WebSocket
->   (`wss://`) must use TLS.
->
-> See [Configuration](configuration.md) for details.
+```text
+serving src on http://localhost:8000
+```
 
-## 4. Connect
+Open that address. When port 8000 is in use, serve the `src` folder with another program, for
+example `python3 -m http.server 8080 --directory src`.
 
-Fill the form:
+Do not open `src/index.html` as a file. Browsers do not load its scripts that way.
+
+## 3. Connect
 
 | Field | Value |
-|---|---|
-| **IP** | The hub's address (e.g. `127.0.0.1` or `192.168.1.10`) |
-| **Port** | The hub WebSocket port (default `5678`) |
-| **Access Key** | From `hivemind-core add-client` |
-| **Password** | The Password from `hivemind-core add-client` |
+| :--- | :--- |
+| **IP** | The address of the server, for example `127.0.0.1` |
+| **Port** | The port of the server, usually `5678` |
+| **Access Key** | From step 1 |
+| **Password** | From step 1 |
 
-Click **CONNECT**. The status line under the settings shows the state:
+Select **CONNECT** and allow the microphone. The status line shows `Connected to HiveMind.` and
+then `Listening.`
 
-```
-Listening.
-```
+A server on another machine needs TLS. [Configuration](configuration.md#https-and-tls) tells you
+why.
 
-If the connection drops later, the status line shows
-`HiveMind connection lost.` and the microphone pauses.
+## 4. Speak
 
-## 5. Speak
+Say a short command, such as "what time is it". The page has no wake word by default, so it sends
+everything that it hears. Two entries appear on the page:
 
-The microphone starts when the hub accepts the connection. The page asks for
-microphone permission the first time.
+- the audio that it sent, with a play button
+- the answer, as `HiveMind says: ...`
 
-1. Just talk. Voice activity detection runs in the browser and detects when
-   you start and stop speaking. There is no wake word.
-2. If the microphone cannot start, the status line shows
-   `Microphone failed:` and the cause. Fix the cause, then click
-   **Start VAD** to try again.
-3. Each detected utterance is sent to the hub. The spoken reply appears as:
+Keep each command below about 1.5 seconds
+([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). Select **Stop VAD**
+to stop the microphone. VAD means voice activity detection.
 
-   ```
-   HiveMind says: It's 3:45 PM.
-   ```
-
-   and the captured audio is added to the list with a playback control.
-4. Click **Stop VAD** to mute capture. Click **Start VAD** to listen again.
-
-You are now talking to your hive from the browser.
-
-## What just happened
-
-1. The page connected to the hub over a WebSocket and ran the V1 password
-   handshake to derive an AES-GCM session key from your access key and
-   password (via [HiveMind-js](https://github.com/JarbasHiveMind/HiveMind-js)).
-2. The browser ran VAD on your microphone and isolated one utterance.
-3. The utterance was converted to headerless 16-bit PCM, base64-encoded, and sent as a
-   `recognizer_loop:b64_audio` bus message.
-4. The hub ran STT, then intent, then skill, then TTS, and replied. The page
-   rendered the spoken text.
-
-No speech engine ran in your browser, only capture and VAD. See
-[the audio pipeline](architecture.md) for the full picture.
-
-## Building your own copy
-
-Runtime dependencies load from CDNs, so there is no need to compile the page
-to run it. The repository ships a `package.json` for its dev tooling
-(`npm install` pulls the `ws` WebSocket polyfill used by the test suite) and
-`build.sh`, which uses `esbuild` via `npx` as its only build tool:
-
-```bash
-npm run build
-```
-
-This bundles `src/*.js` into `dist/` and copies the HTML. Serve `dist/` (or
-`src/`) with any static web server that satisfies the TLS rule above. The
-hosted demo is published to the repo's `gh-pages` branch.
+No answer? See [Troubleshooting](troubleshooting.md).
 
 ---
 [Home](index.md) · [Configuration →](configuration.md)

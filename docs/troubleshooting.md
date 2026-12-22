@@ -1,102 +1,74 @@
 # Troubleshooting
+<!-- agent-hint
+covers: each status message of the page, its cause and its fix
+source: src/index.js:setStatus, src/index.js:handleUtterance, src/index.js:startMic
+generated: no
+verify: for t in 'HiveMind connection lost.' 'Microphone failed: ' 'Failed to send audio: '; do grep -q "$t" src/index.js || exit 1; done
+see: development.md
+-->
 
-Symptoms are grouped by stage: connection, audio capture, and the reply. Open
-the browser developer console (F12) first. `src/index.js` logs each stage
-there.
+Read the status line under the **Start VAD** button first. The browser console (F12) has more
+detail.
 
-## Connection
+## The page does not connect
 
-### The browser refuses to connect, or a WebSocket error appears in the console
+### `... credentials rejected by server (close code 1008): invalid api key`
 
-Almost always the TLS / mixed-content rule. Browsers block a plain `ws://`
-WebSocket from an `https://` page, and only allow `ws://` at all to
-`127.0.0.1`.
+The access key is wrong, or the client was deleted on the server.
 
-- From the hosted (`https://`) demo, the hub must be reachable over
-  **`wss://`** (TLS). A plain-`ws://` hub cannot be used.
-- For local testing, serve the page over `http://localhost` and connect to a
-  hub on `ws://127.0.0.1`.
+### `... Noise handshake authentication failure (wrong PSK/password or tampered negotiation)`
 
-See [Configuration: the TLS rule](configuration.md#the-tls--mixed-content-rule).
+The password or the PSK is wrong.
 
-### "Hivemind connection lost..."
+### `... connection refused before handshake completed`
 
-The WebSocket dropped after connecting. Check:
+The browser did not reach the server, or blocked the connection. Check the address and the port.
+Then compare your setup with [HTTPS and TLS](configuration.md#https-and-tls).
 
-- The hub is still running and reachable at the IP/port you entered.
-- The **Access Key** and **Password** are correct, and the key has not been
-  revoked on the hub (`hivemind-core` client management). A wrong password
-  fails the V1 handshake, so the connection drops before any audio is sent.
-- Firewall or NAT between you and the hub.
+### `HiveMind connection lost.` directly after `Connected to HiveMind.`
 
-### Connect succeeds but nothing happens when you speak
+The server has another key for this client, because you used it in another browser or cleared the
+site data. The server log has `contradicts the pinned key`. Create a new client, or run
+`hivemind-core reset-noise-pin NODE_ID`.
 
-The connection is fine, but the hub is dropping the audio message. Confirm on
-the hub:
+### The status line stays on `Not connected.`
 
-```bash
-hivemind-core allow-msg "recognizer_loop:b64_audio"
-```
+You opened the page as a file, or the browser could not load a script. Serve the page over HTTP,
+and look for failed requests in the console.
 
-and that the listener is `ovos-dinkum-listener >= 0.0.3a19`. Without both,
-audio arrives and is discarded.
+## The connection drops when you speak
 
-## Audio capture / VAD
+`HiveMind connection lost.` after a sentence means that the audio was too long: above about 1.5
+seconds with `base64`, or 2 seconds with `binary`
+([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). The server log has
+`rejecting invalid Noise transport message`. Select **CONNECT** again and speak shorter commands.
 
-### The status line shows "Microphone failed"
+## The page does not hear you
 
-The VAD failed to initialize. The text after `Microphone failed:` is the
-cause. Fix it, then click **Start VAD** to try again. Causes:
+### `Microphone failed: ...`
 
-- **No network on first load.** The VAD model and `onnxruntime-web` load from
-  a CDN. Check the console for failed CDN requests.
-- **Microphone permission denied.** Grant it, then click **Start VAD**.
-- **Insecure context.** `getUserMedia` only works over `https://` or
-  `http://localhost`. Opened any other way, the mic is unavailable.
+The text after the colon has the cause. Allow the microphone for this site, or connect one, and
+select **Start VAD** to try again. The page also shows this message when the speech model did not
+load.
 
-### No microphone permission prompt appears
+### `Listening.` and nothing happens when you speak
 
-The page is not in a secure context. Serve it over `https://` or
-`http://localhost`.
+The console shows `Speech start` and `Speech end` for each sentence. When it does not, check the
+input device and its volume in the settings of your computer. With a wake word, the page shows
+nothing before it hears the wake word.
 
-### VAD runs but utterances are never sent
+### One sentence arrives in two parts
 
-Open the console. You should see `Speech start` / `Speech end` logs when you
-talk. If they do not appear, the VAD is not hearing you. Check the OS/browser
-microphone selection and input level. If they do appear but no reply comes,
-the problem is on the hub side (see "Connect succeeds but nothing happens"
-above).
+A pause ends the sentence. Play the entries on the page to hear what it sent.
 
-### Audio is cut off or split oddly
+## The page sends audio and no answer comes
 
-The VAD decides utterance boundaries. Very short pauses can split a sentence
-into two sends, and background noise can trigger spurious sends. Each send is
-listed with a playback control. Play it back to hear exactly what was
-captured.
-
-## Reply
-
-### I speak, the audio is listed, but no "HiveMind says:" text appears
-
-The audio reached the page's list (so capture and encode worked), but no
-`speak` message came back. This is a hub-side issue:
-
-- The audio message may be blocked. Re-check `allow-msg`.
-- STT on the hub may have produced no transcript (silence, noise, wrong
-  language).
-- The intent may not have matched any skill, so nothing spoke.
-
-Inspect the hub logs to see whether the utterance was transcribed and which
-skill, if any, handled it.
-
-## Still stuck
-
-- Confirm the hosted demo works against a known-good `wss://` hub first, to
-  isolate whether the problem is the page or your hub.
-- Cross-check the hub setup against
-  [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite).
-  It sends the same `recognizer_loop:b64_audio` message and has the same hub
-  requirements, so a working mic-satellite confirms the hub side is correct.
+1. Read the server log. `policy denied 'recognizer_loop:b64_audio'` means that the client may not
+   send audio. Run `hivemind-core allow-msg recognizer_loop:b64_audio NODE_ID`.
+2. `Ignoring received binary STT input` means that the server has no binary plugin. Set **Audio
+   transport** to `base64`.
+3. When the log shows neither, the assistant received the audio. Check in its log that it has a
+   listener, that it understood the words and that a skill answered.
 
 ---
-[← Audio pipeline](architecture.md) · [Home](index.md)
+[← How it works](architecture.md) · [Home](index.md) · [Development →](development.md)
