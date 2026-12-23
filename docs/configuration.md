@@ -43,7 +43,8 @@ the address of its model. That server must permit requests from other sites (COR
 | `base64` | A `recognizer_loop:b64_audio` message | Permission for that type, and one of the two listeners from [Getting started](getting-started.md#before-you-start) |
 | `binary` | A binary message of type `STT_AUDIO_HANDLE` | A binary plugin, such as [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol), and permission for `recognizer_loop:utterance` |
 
-The audio is the same. `binary` is about 25 % smaller, so its limit is about 2 seconds.
+The audio is the same. `binary` is about 25 % smaller, so its limit is about 2 seconds of audio
+instead of about 1.4. Both limits include about 0.9 seconds that the page adds around your words.
 
 The plugin turns binary audio into a `recognizer_loop:utterance` message. hivemind-core checks that
 message against the permissions of the client. Grant it:

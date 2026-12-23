@@ -21,7 +21,7 @@ hivemind-core add-client --name webspeech --allow recognizer_loop:b64_audio   # 
 npm run serve                                                                 # in a clone of this repository
 ```
 
-Open `http://localhost:8000`, fill in the form, select **CONNECT** and say a short command.
+Open `http://localhost:8000`, fill in the form, select **CONNECT** and say one short word.
 
 ## Pages
 
@@ -39,6 +39,6 @@ Open `http://localhost:8000`, fill in the form, select **CONNECT** and say a sho
 | :--- | :--- | :--- |
 | [HiveMind-cli](https://github.com/JarbasHiveMind/HiveMind-cli) | Text only | Skills |
 | **hivemind-webspeech** | Microphone, speech detection, optional wake word | Speech recognition, skills |
-| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | Microphone, speech detection | Speech recognition, skills, speech synthesis |
+| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | Microphone, speech detection | Wake word, speech recognition, skills, speech synthesis |
 | [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | Microphone, speech detection, wake word | Speech recognition, skills, speech synthesis |
 | [HiveMind-voice-sat](https://github.com/JarbasHiveMind/HiveMind-voice-sat) | All speech processing | Skills |

@@ -109,15 +109,17 @@ A page on `http://localhost` can also connect to a server on another machine.
 
 ## 4. Speak
 
-Say a short command, such as "what time is it". The page has no wake word by default, so it sends
-everything that it hears. Two entries appear on the page:
+Say one short word, such as "help". The page has no wake word by default, so it sends everything
+that it hears. Two entries appear on the page:
 
 - the audio that it sent, with a play button
 - the answer, as `HiveMind says: ...`
 
-Keep each command below about 1.5 seconds
-([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). Select **Stop VAD**
-to pause. The status line shows `Microphone paused.` VAD means voice activity detection.
+With the default `base64` transport, one sentence can have about 1.4 seconds of audio
+([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). That includes about
+0.9 seconds that the page adds around your words, most of it the silence after the last word. So
+speak for about half a second. Select **Stop VAD** to pause. The status line shows
+`Microphone paused.` VAD means voice activity detection.
 
 No answer? See [Troubleshooting](troubleshooting.md).
 

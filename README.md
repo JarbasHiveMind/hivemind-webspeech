@@ -13,9 +13,10 @@ an encrypted connection. The server does the speech recognition, runs the skills
 answer, and the page shows it as text.
 
 > [!WARNING]
-> A sentence above about 1.5 seconds disconnects the page
-> ([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). Use the page for
-> short commands and for tests.
+> With the default settings, a sentence with more than about 1.4 seconds of audio disconnects the
+> page ([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). About 0.9
+> seconds of that is padding that the page adds, so only about half a second of speech fits. Use
+> the page for tests.
 
 ![The page while it listens: the credential form is filled in and the status line shows Listening](docs/img/page.png)
 
@@ -47,8 +48,8 @@ npm run serve
 ```
 
 Open `http://localhost:8000`, fill in the address, the port, the access key and the password,
-and select **CONNECT**. The status line shows `Listening.` Say a short command. The answer
-appears as `HiveMind says: ...`.
+and select **CONNECT**. The status line shows `Listening.` Say one short word, such as "help".
+The answer appears as `HiveMind says: ...`.
 
 Serve the page yourself. The page at `jarbashivemind.github.io/hivemind-webspeech` is a build
 that asks for a crypto key. hivemind-core issues no crypto key, and that build cannot connect
