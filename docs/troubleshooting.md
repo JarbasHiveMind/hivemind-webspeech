@@ -30,6 +30,19 @@ The password or the PSK is wrong.
 The key of the server differs from the **Server key pin** field. Check the value. It is in
 lowercase.
 
+### `... credentials rejected by server (close code 1008): handshake failure: ...`
+
+The access key is correct, but the handshake failed on the server. This occurs when the
+**Server key pin** field is filled in, the server has a stored key for this client, and one value
+does not match. Check the pin, the password and the PSK. If they are correct, the stored key
+differs from the key of the page. See [The key of the page](configuration.md#the-key-of-the-page).
+
+### `... credentials rejected by server (close code 1008): too many failed handshakes`
+
+The server refuses this client for a time after repeated failures. By default, the limit is 5
+failures for one access key, or 20 for one IP address, in 60 seconds. Correct the credentials,
+wait, and connect again.
+
 ### `... connection refused before handshake completed`
 
 The browser did not reach the server, or the server does not offer protocol version 3. Check the

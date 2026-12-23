@@ -41,9 +41,12 @@ To use the audio plugin, install it in the same environment:
 uv pip install --prerelease=allow hivemind-audio-binary-protocol
 ```
 
-Then add this key to `~/.config/hivemind-core/server.json`. The plugin's
-[README](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol#readme) gives the speech
-engine settings.
+Install speech-to-text, text-to-speech, VAD and wake-word plugins in the same environment too. The
+plugin's [README](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol#readme) names
+them and gives their settings. hivemind-core loads the engines when it starts. It can stop with an
+error when one is missing.
+
+Then add this key to `~/.config/hivemind-core/server.json` and restart hivemind-core:
 
 ```json
 {"binary_protocol": {"module": "hivemind-audio-binary-protocol-plugin"}}
