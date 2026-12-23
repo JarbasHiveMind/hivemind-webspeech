@@ -7,7 +7,8 @@ verify: node --test tests/config.test.mjs
 see: architecture.md
 -->
 
-Everything is set on the page. The browser saves the settings, but not the credentials.
+This page describes the form, the settings, TLS and the server side. You set everything on the web
+page. The browser saves the settings. The web page does not save the credentials.
 
 ## The settings
 
@@ -21,7 +22,8 @@ Open **Settings**, change a value and select **SAVE SETTINGS**.
 | **Text to speech** | `server-text`, `phoonnx-js` | `server-text` |
 | **phoonnx voice id** | A voice of [phoonnx.js](https://github.com/TigreGotico/phoonnx.js) | `phoonnx_en-US_miro_unicode` |
 
-The browser keeps them in `localStorage` as `hivemind-webspeech.settings`.
+The browser keeps them in `localStorage` as `hivemind-webspeech.settings`. An empty text field
+takes its default.
 
 ### Wake word
 
@@ -39,15 +41,20 @@ the address of its model. That server must permit requests from other sites (COR
 | Value | What the page sends | What the server needs |
 | :--- | :--- | :--- |
 | `base64` | A `recognizer_loop:b64_audio` message | Permission for that type, and one of the two listeners from [Getting started](getting-started.md#before-you-start) |
-| `binary` | A binary message of type `STT_AUDIO_HANDLE` | A binary plugin, such as [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol) |
+| `binary` | A binary message of type `STT_AUDIO_HANDLE` | A binary plugin, such as [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol), and permission for `recognizer_loop:utterance` |
 
 The audio is the same. `binary` is about 25 % smaller, so its limit is about 2 seconds.
-hivemind-core has no binary plugin by default. It then logs this line and drops the audio, and
-the page shows no error:
 
-```text
-Ignoring received binary STT input: 46080 bytes
+The plugin turns binary audio into a `recognizer_loop:utterance` message. hivemind-core checks that
+message against the permissions of the client. Grant it:
+
+```bash
+hivemind-core allow-msg recognizer_loop:utterance NODE_ID
 ```
+
+hivemind-core has no binary plugin by default. It then drops the audio, and the page shows no
+error. The server log has `Ignoring received binary STT input`.
+[Getting started](getting-started.md#before-you-start) shows how to add the plugin.
 
 ### Text to speech
 
@@ -57,16 +64,17 @@ page still shows the text.
 
 ## The form
 
-**IP**, **Port**, **Access Key** and **Password** are necessary. The section **Protocol v3
-(Noise)** has two optional fields:
+**IP**, **Port**, **Access Key** and **Password** are necessary. A PSK replaces the password. The
+section **Protocol v3 (Noise)** has two optional fields:
 
 | Field | Use |
 | :--- | :--- |
-| **Provisioned PSK** | A key of 64 hex characters that replaces the password. `hivemind-core derive-psk` prints it |
-| **Server key pin** | The public key of the server, 64 hex characters. The page then refuses a server with another key |
+| **Provisioned PSK** | A key of 64 hex characters that replaces the password. `hivemind-core derive-psk --password PASSWORD --node-id SERVER_NODE_ID` prints it |
+| **Server key pin** | The public key of the server, 64 lowercase hex characters. The page then refuses a server with another key |
 
-[Handshake and keys](https://github.com/JarbasHiveMind/HiveMind-js/blob/dev/docs/handshake.md)
-in HiveMind-js explains both.
+`SERVER_NODE_ID` is the node ID of the server, not the node ID of the client. The
+[API reference](https://github.com/JarbasHiveMind/HiveMind-js/blob/dev/readme.md#api-reference)
+of HiveMind-js describes both options.
 
 ## HTTPS and TLS
 
@@ -78,10 +86,10 @@ Browsers have two rules:
 | The page is on | The server is at | Result |
 | :--- | :--- | :--- |
 | `http://localhost` | `ws://` on the same machine | Works |
-| `http://localhost` | `ws://` on another machine | Works, and the page is only on your computer |
+| `http://localhost` | `ws://` on another machine | Works |
 | `https://` | `wss://` with a valid certificate | Works |
 | `https://` | `ws://` on another machine | The browser blocks the connection |
-| `http://` on another machine | Any | No microphone |
+| `http://` on another machine | Any | No microphone and no Web Crypto, so no connection |
 
 For `wss://`, write the scheme in the **IP** field, for example `wss://assistant.example.org`. The
 page uses `ws://` when the field has no scheme.
@@ -89,9 +97,19 @@ page uses `ws://` when the field has no scheme.
 ## The server side
 
 The server decides which speech recognition and which skills run. The page cannot choose them.
-The server also keeps the public key of the page from its first connection. When you use another
-browser or clear the site data, create a new client or run
-`hivemind-core reset-noise-pin NODE_ID`.
+
+### The key of the page
+
+At the first connection, HiveMind-js makes a private key and saves it in `localStorage`. The server
+keeps the matching public key and refuses another key for that client. The browser has one key for
+each combination of the page server (address and port), **IP**, **Port** and **Access Key**. You
+get another key when you do one of these:
+
+- use another browser, or clear the site data
+- serve the page on another address or port
+- write another value in **IP** or **Port**, for example `localhost` for `127.0.0.1`
+
+Then create a new client, or run `hivemind-core reset-noise-pin NODE_ID`.
 
 ---
 [← Getting started](getting-started.md) · [Home](index.md) · [How it works →](architecture.md)

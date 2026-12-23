@@ -7,8 +7,8 @@ verify: for t in 'HiveMind connection lost.' 'Microphone failed: ' 'Failed to se
 see: development.md
 -->
 
-Read the status line under the **Start VAD** button first. The browser console (F12) has more
-detail.
+This page lists the messages of the web page, their causes and their fixes. Read the status line
+under the **Start VAD** button first. The browser console (F12) has more detail.
 
 ## The page does not connect
 
@@ -16,25 +16,47 @@ detail.
 
 The access key is wrong, or the client was deleted on the server.
 
+### `... credentials rejected by server (close code 1008): password below strength policy`
+
+The server refuses the stored password of this client. Create a client, and let `add-client` make
+the password.
+
 ### `... Noise handshake authentication failure (wrong PSK/password or tampered negotiation)`
 
 The password or the PSK is wrong.
 
+### `... server Noise static key mismatch — possible man-in-the-middle`
+
+The key of the server differs from the **Server key pin** field. Check the value. It is in
+lowercase.
+
 ### `... connection refused before handshake completed`
 
-The browser did not reach the server, or blocked the connection. Check the address and the port.
-Then compare your setup with [HTTPS and TLS](configuration.md#https-and-tls).
+The browser did not reach the server, or the server does not offer protocol version 3. Check the
+address, the port and the version of hivemind-core. Then compare your setup with
+[HTTPS and TLS](configuration.md#https-and-tls).
 
-### `HiveMind connection lost.` directly after `Connected to HiveMind.`
+### `Connection failed: ...`
 
-The server has another key for this client, because you used it in another browser or cleared the
-site data. The server log has `contradicts the pinned key`. Create a new client, or run
+The page stopped before it opened the connection. `psk must be exactly 32 bytes` and
+`invalid hex string` refer to the **Provisioned PSK** field. Other texts come from the browser when
+it refuses the address.
+
+### The connection closes directly after `Connected to HiveMind.`
+
+One cause is that the server has another key for this client. See
+[The key of the page](configuration.md#the-key-of-the-page). The server log then has
+`contradicts the pinned key`. Create a new client, or run
 `hivemind-core reset-noise-pin NODE_ID`.
+
+The status line shows `HiveMind connection lost.`. It can also show `Listening.`, because the
+microphone can start after the connection closes. The next sentence then shows
+`Failed to send audio: Not connected: handshake not complete`.
 
 ### The status line stays on `Not connected.`
 
-You opened the page as a file, or the browser could not load a script. Serve the page over HTTP,
-and look for failed requests in the console.
+You opened the page as a file, or the browser could not load HiveMind-js or the `@noble` libraries.
+Serve the page over HTTP, and look for failed requests in the console.
 
 ## The connection drops when you speak
 
@@ -54,8 +76,10 @@ load.
 ### `Listening.` and nothing happens when you speak
 
 The console shows `Speech start` and `Speech end` for each sentence. When it does not, check the
-input device and its volume in the settings of your computer. With a wake word, the page shows
-nothing before it hears the wake word.
+input device and its volume in the settings of your computer.
+
+With a wake word, the page shows nothing before it hears the wake word. It also shows nothing when
+the wake-word library or model does not load. To test, set **Wake word** to `off`.
 
 ### One sentence arrives in two parts
 
@@ -63,12 +87,16 @@ A pause ends the sentence. Play the entries on the page to hear what it sent.
 
 ## The page sends audio and no answer comes
 
-1. Read the server log. `policy denied 'recognizer_loop:b64_audio'` means that the client may not
-   send audio. Run `hivemind-core allow-msg recognizer_loop:b64_audio NODE_ID`.
-2. `Ignoring received binary STT input` means that the server has no binary plugin. Set **Audio
-   transport** to `base64`.
-3. When the log shows neither, the assistant received the audio. Check in its log that it has a
-   listener, that it understood the words and that a skill answered.
+The page shows only spoken answers. It does not show a refusal of the server. Read the server log.
+
+1. `policy denied 'recognizer_loop:b64_audio'` means that the client may not send audio. Run
+   `hivemind-core allow-msg recognizer_loop:b64_audio NODE_ID`.
+2. `policy denied 'recognizer_loop:utterance'` occurs with the `binary` transport. Run
+   `hivemind-core allow-msg recognizer_loop:utterance NODE_ID`.
+3. `Ignoring received binary STT input` means that the server has no binary plugin. Add the plugin,
+   or set **Audio transport** to `base64`.
+4. When the log shows none of these, check the assistant. It must run, have something that turns
+   audio into text, understand the words and have a skill that answers.
 
 ---
 [← How it works](architecture.md) · [Home](index.md) · [Development →](development.md)

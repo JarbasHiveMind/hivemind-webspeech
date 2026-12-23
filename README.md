@@ -21,8 +21,16 @@ answer, and the page shows it as text.
 
 ## Quickstart
 
-You need a running [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) whose
-assistant accepts audio. [Getting started](docs/getting-started.md) says how to check that.
+You need a running [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) with an
+assistant that accepts audio. [Getting started](docs/getting-started.md) lists the requirements.
+Install a prerelease of the server. The stable release 4.0.0 does not have protocol version 3,
+which the page requires:
+
+```bash
+uv venv
+. .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core
+```
 
 On the server, create a client that may send audio:
 
@@ -42,8 +50,8 @@ Open `http://localhost:8000`, fill in the address, the port, the access key and 
 and select **CONNECT**. The status line shows `Listening.` Say a short command. The answer
 appears as `HiveMind says: ...`.
 
-Serve the page yourself. The page at `jarbashivemind.github.io/hivemind-webspeech` is an old
-build that cannot connect to hivemind-core
+Serve the page yourself. The page at `jarbashivemind.github.io/hivemind-webspeech` is a build
+that asks for a crypto key. hivemind-core issues no crypto key, and that build cannot connect
 ([issue 37](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/37)).
 
 ## Documentation
@@ -55,6 +63,7 @@ build that cannot connect to hivemind-core
 | [How it works](docs/architecture.md) | You want to know what leaves the browser, and in which form |
 | [Troubleshooting](docs/troubleshooting.md) | The page does not connect, hear you or answer |
 | [Development](docs/development.md) | You build the page, run its tests or change a library version |
+| [HiveMind community docs: WebSpeech Browser Satellite](https://jarbashivemind.github.io/HiveMind-community-docs/satellites/webspeech/) | You want to see this client as part of a HiveMind network |
 
 ## Related projects
 

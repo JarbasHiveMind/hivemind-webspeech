@@ -9,7 +9,12 @@ see: getting-started.md
 
 hivemind-webspeech turns a browser tab into a microphone for your HiveMind assistant.
 
+![The page while it listens: the credential form is filled in and the status line shows Listening](img/page.png)
+
 ## Quickstart
+
+The server is a prerelease of hivemind-core with an assistant that accepts audio. See
+[Getting started](getting-started.md#before-you-start).
 
 ```bash
 hivemind-core add-client --name webspeech --allow recognizer_loop:b64_audio   # on the server

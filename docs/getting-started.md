@@ -11,8 +11,10 @@ Do these steps to speak one command to your assistant from a browser on your own
 
 ## Before you start
 
-- [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) runs, and you can use its
-  command line.
+- A prerelease of [hivemind-core](https://github.com/JarbasHiveMind/HiveMind-core) runs, and you
+  can use its command line.
+- An assistant is behind the server. Without one, a command gets no answer. By default,
+  hivemind-core connects to an OpenVoiceOS message bus at `127.0.0.1:8181`.
 - Something on the server turns audio into text. One of these is enough:
   - an OpenVoiceOS assistant with
     [ovos-dinkum-listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener)
@@ -20,6 +22,32 @@ Do these steps to speak one command to your assistant from a browser on your own
     plugin in hivemind-core
 - Your computer has Node.js, a microphone and internet access. The page loads its libraries from
   public servers.
+- Your browser supports X25519 in Web Crypto.
+
+To install the server, use a prerelease. The stable release 4.0.0 does not have protocol version 3,
+which the page requires.
+
+```bash
+uv venv
+. .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core
+```
+
+With `pip`, use `pip install --pre -U hivemind-core`.
+
+To use the audio plugin, install it in the same environment:
+
+```bash
+uv pip install --prerelease=allow hivemind-audio-binary-protocol
+```
+
+Then add this key to `~/.config/hivemind-core/server.json`. The plugin's
+[README](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol#readme) gives the speech
+engine settings.
+
+```json
+{"binary_protocol": {"module": "hivemind-audio-binary-protocol-plugin"}}
+```
 
 ## 1. Create the client
 
@@ -38,6 +66,8 @@ For a client that exists, use its node ID:
 hivemind-core allow-msg recognizer_loop:b64_audio NODE_ID
 ```
 
+If the server does not run, start it with `hivemind-core listen`.
+
 ## 2. Open the page
 
 ```bash
@@ -50,10 +80,14 @@ npm run serve
 serving src on http://localhost:8000
 ```
 
-Open that address. When port 8000 is in use, serve the `src` folder with another program, for
-example `python3 -m http.server 8080 --directory src`.
+Open that address. This program listens on all network interfaces. Run it only on a network that
+you trust.
 
-Do not open `src/index.html` as a file. Browsers do not load its scripts that way.
+When port 8000 is in use, serve the `src` folder with another program, for example
+`python3 -m http.server 8080 --bind 127.0.0.1 --directory src`. The browser keeps the settings and
+a key for each page address. After the first connection, use the same address.
+
+Do not open `src/index.html` as a file. The browser does not load the script of the page that way.
 
 ## 3. Connect
 
@@ -67,8 +101,8 @@ Do not open `src/index.html` as a file. Browsers do not load its scripts that wa
 Select **CONNECT** and allow the microphone. The status line shows `Connected to HiveMind.` and
 then `Listening.`
 
-A server on another machine needs TLS. [Configuration](configuration.md#https-and-tls) tells you
-why.
+A page on `http://localhost` can also connect to a server on another machine.
+[HTTPS and TLS](configuration.md#https-and-tls) lists the cases that need TLS.
 
 ## 4. Speak
 
@@ -80,7 +114,7 @@ everything that it hears. Two entries appear on the page:
 
 Keep each command below about 1.5 seconds
 ([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). Select **Stop VAD**
-to stop the microphone. VAD means voice activity detection.
+to pause. The status line shows `Microphone paused.` VAD means voice activity detection.
 
 No answer? See [Troubleshooting](troubleshooting.md).
 
