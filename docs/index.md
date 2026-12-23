@@ -30,7 +30,7 @@ Open `http://localhost:8000`, fill in the form, select **CONNECT** and say one s
 | [Getting started](getting-started.md) | Create the client, open the page, speak |
 | [Configuration](configuration.md) | The form, the settings, HTTPS and the server side |
 | [How it works](architecture.md) | From the microphone to the answer, step by step |
-| [Troubleshooting](troubleshooting.md) | Messages of the page and their fixes |
+| [Troubleshooting](troubleshooting.md) | Common messages of the page and their fixes |
 | [Development](development.md) | Build, tests and pinned library versions |
 
 ## Which client to use

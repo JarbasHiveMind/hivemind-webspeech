@@ -46,7 +46,9 @@ plugin's [README](https://github.com/JarbasHiveMind/hivemind-audio-binary-protoc
 them and gives their settings. hivemind-core loads the engines when it starts. It can stop with an
 error when one is missing.
 
-Then add this key to `~/.config/hivemind-core/server.json` and restart hivemind-core:
+Then set the `binary_protocol` key in `~/.config/hivemind-core/server.json`. hivemind-core writes
+this key with the module `null` at its first start, so replace that entry and do not add a second
+one. Restart hivemind-core.
 
 ```json
 {"binary_protocol": {"module": "hivemind-audio-binary-protocol-plugin"}}

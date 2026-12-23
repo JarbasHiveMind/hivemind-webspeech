@@ -1,14 +1,14 @@
 # Troubleshooting
 <!-- agent-hint
-covers: each status message of the page, its cause and its fix
+covers: the common status messages of the page, their causes and their fixes
 source: src/index.js:setStatus, src/index.js:handleUtterance, src/index.js:startMic
 generated: no
 verify: for t in 'HiveMind connection lost.' 'Microphone failed: ' 'Failed to send audio: '; do grep -q "$t" src/index.js || exit 1; done
 see: development.md
 -->
 
-This page lists the messages of the web page, their causes and their fixes. Read the status line
-under the **Start VAD** button first. The browser console (F12) has more detail.
+This page lists the common messages of the web page, their causes and their fixes. Read the status
+line under the **Start VAD** button first. The browser console (F12) has more detail.
 
 ## The page does not connect
 
@@ -29,6 +29,13 @@ The password or the PSK is wrong.
 
 The key of the server differs from the **Server key pin** field. Check the value. It is in
 lowercase.
+
+### `... failed to initialize Noise handshake: ...` or `... handshake failed: ...`
+
+One cause is that the browser cannot run the encryption. This occurs when the browser has no
+X25519 in Web Crypto, or when the page is on `http://` on another machine. Use another browser, or
+serve the page on `localhost` or `https://`. The first message also appears when the
+**Server key pin** field is not valid hex and the server holds the key of the page.
 
 ### `... credentials rejected by server (close code 1008): handshake failure: ...`
 

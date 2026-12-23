@@ -71,10 +71,14 @@ section **Protocol v3 (Noise)** has two optional fields:
 | Field | Use |
 | :--- | :--- |
 | **Provisioned PSK** | A key of 64 hex characters that replaces the password. `hivemind-core derive-psk --password PASSWORD --node-id SERVER_NODE_ID` prints it |
-| **Server key pin** | The public key of the server, 64 lowercase hex characters. The page then refuses a server with another key |
+| **Server key pin** | The Noise public key of the server, 64 lowercase hex characters. The page then refuses a server with another key |
 
-`SERVER_NODE_ID` is the node ID of the server, not the node ID of the client. The
-[API reference](https://github.com/JarbasHiveMind/HiveMind-js/blob/dev/readme.md#api-reference)
+`SERVER_NODE_ID` is the RSA public key of the server, not the number that `add-client` prints. It
+is the PEM text in the `public_key` field of `~/.config/hivemind/hivemind-core/_identity.json` on
+the server. When that file does not exist, the server uses `~/.config/hivemind/_identity.json`.
+Pass the text with real line breaks, not with the `\n` sequences that the file shows.
+
+The [API reference](https://github.com/JarbasHiveMind/HiveMind-js/blob/dev/readme.md#api-reference)
 of HiveMind-js describes both options.
 
 ## HTTPS and TLS
