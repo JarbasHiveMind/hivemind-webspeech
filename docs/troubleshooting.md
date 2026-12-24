@@ -117,8 +117,8 @@ The page shows only spoken answers. It does not show a refusal of the server. Re
 
 1. `policy denied 'recognizer_loop:b64_audio'` means that the client may not send audio. Run
    `hivemind-core allow-msg recognizer_loop:b64_audio NODE_ID`.
-2. `policy denied 'recognizer_loop:utterance'` occurs with the `binary` transport. Run
-   `hivemind-core allow-msg recognizer_loop:utterance NODE_ID`.
+2. `policy denied 'recognizer_loop:utterance'` or `policy denied binary payload` occurs with the
+   `binary` transport. Run `hivemind-core allow-msg recognizer_loop:utterance NODE_ID`.
 3. `Ignoring received binary STT input` means that the server has no binary plugin. Add the plugin,
    or set **Audio transport** to `base64`.
 4. When the log shows none of these, check the assistant. It must run, have something that turns
