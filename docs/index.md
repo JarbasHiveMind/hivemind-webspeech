@@ -1,50 +1,44 @@
-# hivemind-webspeech — Documentation
+# hivemind-webspeech documentation
+<!-- agent-hint
+covers: the reading order of the documentation and the shortest working setup
+source: docs/
+generated: no
+verify: for f in getting-started configuration architecture troubleshooting development; do test -f docs/$f.md || exit 1; done
+see: getting-started.md
+-->
 
-hivemind-webspeech is a **browser** speech client for
-[HiveMind](https://github.com/JarbasHiveMind/HiveMind-core). It captures your
-microphone, runs voice activity detection (VAD) in the page, and streams each spoken
-utterance as base64 audio to a HiveMind hub over an encrypted WebSocket. The hub
-handles speech-to-text, intent, skills, and the reply.
+hivemind-webspeech turns a browser tab into a microphone for your HiveMind assistant.
 
-No install, no Python, no audio drivers — a web page and a microphone.
+![The page while it listens: the credential form is filled in and the status line shows Listening](img/page.png)
 
-## The satellite spectrum
+## Quickstart
 
-HiveMind satellites differ by **where the work happens**. This client sits at the
-thin end (browser variant): microphone capture and VAD run locally, everything else
-runs on the hub.
-
-| Client | Runs locally | Runs on the hub |
-|---|---|---|
-| [HiveMind-cli](https://github.com/JarbasHiveMind/HiveMind-cli) | nothing (text only) | STT · TTS · intent · skills |
-| **hivemind-webspeech** ← you are here | microphone · VAD | STT · TTS · intent · skills |
-| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | microphone · VAD | STT · TTS · intent · skills |
-| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | mic · VAD · wake-word | STT · TTS · intent · skills |
-| [HiveMind-voice-sat](https://github.com/JarbasHiveMind/HiveMind-voice-sat) | mic · VAD · wake-word · STT · TTS | intent · skills |
-
-hivemind-webspeech is the browser counterpart of the native
-[hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite):
-the same division of labour, a web page instead of a Python process, built on
-[HiveMind-js](https://github.com/JarbasHiveMind/HiveMind-js) rather than
-[hivemind-websocket-client](https://github.com/JarbasHiveMind/hivemind-websocket-client).
-
-## Documentation pages
-
-| Page | What it covers |
-|---|---|
-| [Getting started](getting-started.md) | Pair, allow the audio message, open the page, speak |
-| [Configuration](configuration.md) | Credential fields, ports, the TLS / mixed-content rule, hub requirements |
-| [Audio pipeline](architecture.md) | How mic → VAD → PCM → base64 → bus → reply works on the wire |
-| [Troubleshooting](troubleshooting.md) | Connection, TLS, audio, and VAD problems |
-
-## Quick reference
+The server is a prerelease of hivemind-core with an assistant that accepts audio. See
+[Getting started](getting-started.md#before-you-start).
 
 ```bash
-# on the hub:
-hivemind-core add-client                              # → Access Key + Password
-hivemind-core allow-msg "recognizer_loop:b64_audio"   # permit audio over the bus
+hivemind-core add-client --name webspeech --allow recognizer_loop:b64_audio   # on the server
+npm run serve                                                                 # in a clone of this repository
 ```
 
-Then open the [demo](https://jarbashivemind.github.io/hivemind-webspeech) (or your
-own build), enter IP / port / access key / password, click **CONNECT**, and speak
-when the status line shows `Listening`.
+Open `http://localhost:8000`, fill in the form, select **CONNECT** and say one short word.
+
+## Pages
+
+| Page | What it covers |
+| :--- | :--- |
+| [Getting started](getting-started.md) | Create the client, open the page, speak |
+| [Configuration](configuration.md) | The form, the settings, HTTPS and the server side |
+| [How it works](architecture.md) | From the microphone to the answer, step by step |
+| [Troubleshooting](troubleshooting.md) | Common messages of the page and their fixes |
+| [Development](development.md) | Build, tests and pinned library versions |
+
+## Which client to use
+
+| Client | Runs on the device | Runs on the server |
+| :--- | :--- | :--- |
+| [HiveMind-cli](https://github.com/JarbasHiveMind/HiveMind-cli) | Text only | Skills |
+| **hivemind-webspeech** | Microphone, speech detection, optional wake word | Speech recognition, skills |
+| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | Microphone, speech detection | Wake word, speech recognition, skills, speech synthesis |
+| [HiveMind-voice-relay](https://github.com/JarbasHiveMind/HiveMind-voice-relay) | Microphone, speech detection, wake word | Speech recognition, skills, speech synthesis |
+| [HiveMind-voice-sat](https://github.com/JarbasHiveMind/HiveMind-voice-sat) | All speech processing | Skills |

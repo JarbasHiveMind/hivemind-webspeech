@@ -1,102 +1,128 @@
 # Troubleshooting
+<!-- agent-hint
+covers: the common status messages of the page, their causes and their fixes
+source: src/index.js:setStatus, src/index.js:handleUtterance, src/index.js:startMic
+generated: no
+verify: for t in 'HiveMind connection lost.' 'Microphone failed: ' 'Failed to send audio: '; do grep -q "$t" src/index.js || exit 1; done
+see: development.md
+-->
 
-Symptoms are grouped by stage: connection, audio capture, and the reply. Open
-the browser developer console (F12) first. `src/index.js` logs each stage
-there.
+This page lists the common messages of the web page, their causes and their fixes. Read the status
+line under the **Start VAD** button first. The browser console (F12) has more detail.
 
-## Connection
+## The page does not connect
 
-### The browser refuses to connect, or a WebSocket error appears in the console
+### `... credentials rejected by server (close code 1008): invalid api key`
 
-Almost always the TLS / mixed-content rule. Browsers block a plain `ws://`
-WebSocket from an `https://` page, and only allow `ws://` at all to
-`127.0.0.1`.
+The access key is wrong, or the client was deleted on the server.
 
-- From the hosted (`https://`) demo, the hub must be reachable over
-  **`wss://`** (TLS). A plain-`ws://` hub cannot be used.
-- For local testing, serve the page over `http://localhost` and connect to a
-  hub on `ws://127.0.0.1`.
+### `... credentials rejected by server (close code 1008): password below strength policy`
 
-See [Configuration: the TLS rule](configuration.md#the-tls--mixed-content-rule).
+The server refuses the stored password of this client. Create a client, and let `add-client` make
+the password.
 
-### "Hivemind connection lost..."
+### `... Noise handshake authentication failure (wrong PSK/password or tampered negotiation)`
 
-The WebSocket dropped after connecting. Check:
+The password or the PSK is wrong.
 
-- The hub is still running and reachable at the IP/port you entered.
-- The **Access Key** and **Password** are correct, and the key has not been
-  revoked on the hub (`hivemind-core` client management). A wrong password
-  fails the V1 handshake, so the connection drops before any audio is sent.
-- Firewall or NAT between you and the hub.
+### `... server Noise static key mismatch — possible man-in-the-middle`
 
-### Connect succeeds but nothing happens when you speak
+The key of the server differs from the **Server key pin** field. Check the value. It is in
+lowercase.
 
-The connection is fine, but the hub is dropping the audio message. Confirm on
-the hub:
+### `... failed to initialize Noise handshake: ...` or `... handshake failed: ...`
 
-```bash
-hivemind-core allow-msg "recognizer_loop:b64_audio"
-```
+One cause is that the browser cannot run the encryption. This occurs when the browser has no
+X25519 in Web Crypto, or when the page is on `http://` on another machine. Use another browser, or
+serve the page on `localhost` or `https://`. The first message also appears when the
+**Server key pin** field is not valid hex and the server holds the key of the page.
 
-and that the listener is `ovos-dinkum-listener >= 0.0.3a19`. Without both,
-audio arrives and is discarded.
+### `... credentials rejected by server (close code 1008): handshake failure: ...`
 
-## Audio capture / VAD
+The access key is correct, but the handshake failed on the server. This occurs when the
+**Server key pin** field is filled in, the server has a stored key for this client, and one value
+does not match. Check the pin, the password and the PSK. If they are correct, the stored key
+differs from the key of the page. See [The key of the page](configuration.md#the-key-of-the-page).
 
-### The status line shows "Microphone failed"
+### `... credentials rejected by server (close code 1008): too many failed handshakes`
 
-The VAD failed to initialize. The text after `Microphone failed:` is the
-cause. Fix it, then click **Start VAD** to try again. Causes:
+The server refuses this client for a time after repeated failures. By default, the limit is 5
+failures for one access key, or 20 for one IP address, in 60 seconds. Correct the credentials,
+wait, and connect again.
 
-- **No network on first load.** The VAD model and `onnxruntime-web` load from
-  a CDN. Check the console for failed CDN requests.
-- **Microphone permission denied.** Grant it, then click **Start VAD**.
-- **Insecure context.** `getUserMedia` only works over `https://` or
-  `http://localhost`. Opened any other way, the mic is unavailable.
+### `... connection refused before handshake completed`
 
-### No microphone permission prompt appears
+When a text follows the close code, it is the reason that the server gave, for example
+`client database unavailable`. Without a text, the usual causes are these: the browser did not
+reach the server, the **Password** field is empty and there is no PSK, or the server does not offer
+protocol version 3.
 
-The page is not in a secure context. Serve it over `https://` or
-`http://localhost`.
+Check the address, the port, the password and the version of hivemind-core. Then compare your setup
+with [HTTPS and TLS](configuration.md#https-and-tls).
 
-### VAD runs but utterances are never sent
+### `Connection failed: ...`
 
-Open the console. You should see `Speech start` / `Speech end` logs when you
-talk. If they do not appear, the VAD is not hearing you. Check the OS/browser
-microphone selection and input level. If they do appear but no reply comes,
-the problem is on the hub side (see "Connect succeeds but nothing happens"
-above).
+The page stopped before it opened the connection. `psk must be exactly 32 bytes` and
+`invalid hex string` refer to the **Provisioned PSK** field. Other texts come from the browser when
+it refuses the address.
 
-### Audio is cut off or split oddly
+### The connection closes directly after `Connected to HiveMind.`
 
-The VAD decides utterance boundaries. Very short pauses can split a sentence
-into two sends, and background noise can trigger spurious sends. Each send is
-listed with a playback control. Play it back to hear exactly what was
-captured.
+One cause is that the server has another key for this client. See
+[The key of the page](configuration.md#the-key-of-the-page). The server log then has
+`contradicts the pinned key`. Create a new client, or run
+`hivemind-core reset-noise-pin NODE_ID`.
 
-## Reply
+The status line shows `HiveMind connection lost.`. It can also show `Listening.`, because the
+microphone can start after the connection closes. The next sentence then shows
+`Failed to send audio: Not connected: handshake not complete`.
 
-### I speak, the audio is listed, but no "HiveMind says:" text appears
+### The status line stays on `Not connected.`
 
-The audio reached the page's list (so capture and encode worked), but no
-`speak` message came back. This is a hub-side issue:
+You opened the page as a file, or the browser could not load HiveMind-js or the `@noble` libraries.
+Serve the page over HTTP, and look for failed requests in the console.
 
-- The audio message may be blocked. Re-check `allow-msg`.
-- STT on the hub may have produced no transcript (silence, noise, wrong
-  language).
-- The intent may not have matched any skill, so nothing spoke.
+## The connection drops when you speak
 
-Inspect the hub logs to see whether the utterance was transcribed and which
-skill, if any, handled it.
+One cause of `HiveMind connection lost.` after a sentence is audio that is too long: above about 1.4
+seconds with `base64`, or 2 seconds with `binary`
+([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). The audio includes
+about 0.9 seconds that the page adds around your words. The play button on the page plays the audio
+that it sent. The server log then has `rejecting invalid Noise transport message`. Select
+**CONNECT** again and speak for a shorter time.
 
-## Still stuck
+## The page does not hear you
 
-- Confirm the hosted demo works against a known-good `wss://` hub first, to
-  isolate whether the problem is the page or your hub.
-- Cross-check the hub setup against
-  [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite).
-  It sends the same `recognizer_loop:b64_audio` message and has the same hub
-  requirements, so a working mic-satellite confirms the hub side is correct.
+### `Microphone failed: ...`
+
+The text after the colon has the cause. Allow the microphone for this site, or connect one, and
+select **Start VAD** to try again. The page also shows this message when the speech model did not
+load.
+
+### `Listening.` and nothing happens when you speak
+
+The console shows `Speech start` and `Speech end` for each sentence. When it does not, check the
+input device and its volume in the settings of your computer.
+
+With a wake word, the page shows nothing before it hears the wake word. It also shows nothing when
+the wake-word library or model does not load. To test, set **Wake word** to `off`.
+
+### One sentence arrives in two parts
+
+A pause ends the sentence. Play the entries on the page to hear what it sent.
+
+## The page sends audio and no answer comes
+
+The page shows only spoken answers. It does not show a refusal of the server. Read the server log.
+
+1. `policy denied 'recognizer_loop:b64_audio'` means that the client may not send audio. Run
+   `hivemind-core allow-msg recognizer_loop:b64_audio NODE_ID`.
+2. `policy denied 'recognizer_loop:utterance'` or `policy denied binary payload` occurs with the
+   `binary` transport. Run `hivemind-core allow-msg recognizer_loop:utterance NODE_ID`.
+3. `Ignoring received binary STT input` means that the server has no binary plugin. Add the plugin,
+   or set **Audio transport** to `base64`.
+4. When the log shows none of these, check the assistant. It must run, have something that turns
+   audio into text, understand the words and have a skill that answers.
 
 ---
-[← Audio pipeline](architecture.md) · [Home](index.md)
+[← How it works](architecture.md) · [Home](index.md) · [Development →](development.md)

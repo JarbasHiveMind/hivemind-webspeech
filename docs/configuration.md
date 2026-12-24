@@ -1,142 +1,120 @@
 # Configuration
+<!-- agent-hint
+covers: the credential form, the three settings, TLS, and what the server needs
+source: src/config.js, src/index.html, src/index.js
+generated: no
+verify: node --test tests/config.test.mjs
+see: architecture.md
+-->
 
-hivemind-webspeech has no config file. You enter connection details in the
-page's credential form at connect time. You choose behavioral options in the
-page's **Settings** panel, and the browser saves them. A few requirements must
-be met on hivemind-core. This page covers all of it.
+This page describes the form, the settings, TLS and the server side. You set everything on the web
+page. The browser saves the settings. The web page does not save the credentials.
 
-## Credential form
+## The settings
 
-The page presents four fields. They map directly to the
-[HiveMind-js](https://github.com/JarbasHiveMind/HiveMind-js)
-`connect(host, port, username, accessKey, password)` call.
+Open **Settings**, change a value and select **SAVE SETTINGS**.
 
-| Field | Maps to | Default / placeholder | Notes |
-|---|---|---|---|
-| **IP** | `host` | `0.0.0.0` | hivemind-core's address. `127.0.0.1` for same-machine, a LAN IP, or a hostname. |
-| **Port** | `port` | `5678` | hivemind-core's WebSocket port. |
-| **Access Key** | `accessKey` | (none) | Issued by `hivemind-core add-client`. |
-| **Password** | `password` | (none) | The **Password** from `hivemind-core add-client`. The V1 client derives the AES-GCM session key from it during the handshake. |
+| Setting | Values | Default |
+| :--- | :--- | :--- |
+| **Wake word** | `off`, `precise-onnx-js` | `off` |
+| **Wake-word model URL** | Address of a Precise `.onnx` model | A `hey_mycroft` model |
+| **Audio transport** | `base64`, `binary` | `base64` |
+| **Text to speech** | `server-text`, `phoonnx-js` | `server-text` |
+| **phoonnx voice id** | The id of a voice in [phoonnx.js](https://github.com/TigreGotico/phoonnx.js), for example `pipertts_en-US_miro` | `phoonnx_en-US_miro_unicode`, which phoonnx.js does not have |
 
-The client identifies itself to hivemind-core with the fixed useragent
-`HivemindWebSpeechV0.2`.
+The browser keeps them in `localStorage` as `hivemind-webspeech.settings`. An empty text field
+takes its default.
 
-## Settings panel
+### Wake word
 
-The **Settings** section of the page exposes three independent options, each
-saved in `localStorage` under `hivemind-webspeech.settings`. Every option
-defaults to the value that reproduces the base behavior, so a browser with no
-saved settings behaves exactly as the minimal client does.
+- `off`: the page sends each sentence that it hears.
+- `precise-onnx-js`: the page sends nothing until it hears the wake word. It then shows
+  `Wake word detected`, sends the next sentence, and waits for the wake word again. Pause between
+  the wake word and the command.
 
-| Option | Values | Default | Effect |
-|---|---|---|---|
-| **Wake word** | `off`, `precise-onnx-js` | `off` | `off` streams every VAD-segmented utterance. `precise-onnx-js` loads a [Precise](https://github.com/MycroftAI/mycroft-precise) `.onnx` model in the browser and gates capture. Nothing is streamed until the wake word fires. The following utterance is then sent. |
-| **Audio transport** | `base64`, `binary` | `base64` | `base64` sends each utterance as a base64 `recognizer_loop:b64_audio` bus message. `binary` sends it as a WIRE-1 `STT_AUDIO_HANDLE` raw-PCM binary frame instead. This is smaller on the wire, with no base64 inflation. Both carry the same bytes: headerless 16-bit little-endian PCM at 16 kHz, never a container (HIVEMIND-AUDIO-1 §2). |
-| **Text to speech** | `server-text`, `phoonnx-js` | `server-text` | `server-text` renders the spoken reply as text. `phoonnx-js` also synthesizes the reply text in the browser with [phoonnx.js](https://github.com/TigreGotico/phoonnx.js) and plays it. |
+The detection runs in the browser with
+[precise-onnx-js](https://github.com/TigreGotico/precise-onnx-js). For another wake word, enter
+the address of its model. That server must permit requests from other sites (CORS).
 
-Two text fields tune the non-default modes:
+### Audio transport
 
-- **Wake-word model URL**: any Precise `.onnx` model URL. The default points at
-  a hosted `hey_mycroft` model, so no weights are committed to this
-  repository. Host your own model anywhere the browser can fetch it
-  (respecting CORS).
-- **phoonnx voice id**: a voice id from the phoonnx.js voice registry (for
-  example `phoonnx_en-US_miro_unicode` or a piper/Home-Assistant-compatible
-  espeak voice). The model is downloaded from HuggingFace and cached by the
-  browser on first use.
+| Value | What the page sends | What the server needs |
+| :--- | :--- | :--- |
+| `base64` | A `recognizer_loop:b64_audio` message | Permission for that type, and one of the two listeners from [Getting started](getting-started.md#before-you-start) |
+| `binary` | A binary message of type `STT_AUDIO_HANDLE` | A binary plugin, such as [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol), and permission for `recognizer_loop:utterance` |
 
-### How each mode loads its library
+The audio is the same. `binary` is about 25 % smaller, so its limit is about 2 seconds of audio
+instead of about 1.4. Both limits include about 0.9 seconds that the page adds around your words.
 
-The wake-word and TTS libraries load only when their mode is enabled, so the
-default page loads nothing extra:
+The plugin turns binary audio into a `recognizer_loop:utterance` message. hivemind-core checks that
+message against the permissions of the client. Grant it:
 
-- **precise-onnx-js**: its browser scripts (`mfcc.js`, then `wakeword.js`) are
-  injected from jsDelivr and reuse the `onnxruntime-web` runtime already loaded
-  for the VAD.
-- **phoonnx.js**: imported on demand as an ES module from `esm.sh`, which
-  builds the package from source. For a fully self-contained deployment,
-  bundle phoonnx.js into `dist/` with your own build step instead of
-  importing it at runtime.
+```bash
+hivemind-core allow-msg recognizer_loop:utterance NODE_ID
+```
 
-### Transport requirements
+hivemind-core has no binary plugin by default. It then drops the audio, and the page shows no
+error. The server log has `Ignoring received binary STT input`.
+[Getting started](getting-started.md#before-you-start) shows how to add the plugin.
 
-The `binary` transport needs a session that carries binary frames: a
-protocol-v3 (Noise) session, or a v1 session where hivemind-core negotiated
-binarization. When neither is available, the client automatically falls back
-to `base64` for that utterance, so audio always flows.
+### Text to speech
 
-## hivemind-core requirements
+`server-text` shows the answer as text. `phoonnx-js` is for speech in the browser, but its library
+does not load ([issue 38](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/38)). The
+page still shows the text.
 
-hivemind-core must be prepared to receive audio:
+## The form
 
-1. **Speech service version.** The OVOS speech service behind hivemind-core
-   must run `ovos-dinkum-listener >= 0.0.3a19`, which understands base64 audio
-   over the bus.
-2. **Allowed message.** hivemind-core must permit the audio bus message this
-   client sends:
+**IP**, **Port**, **Access Key** and **Password** are necessary. A PSK replaces the password. The
+section **Protocol v3 (Noise)** has two optional fields:
 
-   ```bash
-   hivemind-core allow-msg "recognizer_loop:b64_audio"
-   ```
+| Field | Use |
+| :--- | :--- |
+| **Provisioned PSK** | A key of 64 hex characters that replaces the password. `hivemind-core derive-psk --password PASSWORD --node-id SERVER_NODE_ID` prints it |
+| **Server key pin** | The Noise public key of the server, 64 lowercase hex characters. The page then refuses a server with another key |
 
-   Without this the WebSocket connects but audio is dropped and you get no
-   reply. The `binary` transport instead uses hivemind-core's WIRE-1
-   `STT_AUDIO_HANDLE` binary handler, which is admitted by hivemind-core's
-   binary policy rather than the bus allow-list.
+`SERVER_NODE_ID` is the RSA public key of the server, not the number that `add-client` prints. It
+is the PEM text in the `public_key` field of `~/.config/hivemind/hivemind-core/_identity.json` on
+the server. When that file does not exist, the server uses `~/.config/hivemind/_identity.json`.
+Pass the text with real line breaks, not with the `\n` sequences that the file shows.
 
-STT, TTS, intent, and skills are all configured on hivemind-core, not here.
-The browser cannot choose the speech engine. The operator owns it behind
-access-key auth.
+The [API reference](https://github.com/JarbasHiveMind/HiveMind-js/blob/dev/readme.md#api-reference)
+of HiveMind-js describes both options.
 
-## The TLS / mixed-content rule
+## HTTPS and TLS
 
-This is the single most common source of "it won't connect" problems.
+Browsers have two rules:
 
-Browsers enforce mixed-content and secure-context rules on WebSockets:
+- They give the microphone only to a page on `https://` or on `localhost`.
+- They do not let an `https://` page open a plain `ws://` connection to another machine.
 
-- A page served over **`https://`** may only open a **`wss://`** (TLS)
-  WebSocket. A plain `ws://` target is blocked.
-- A plain **`ws://`** WebSocket is only permitted to **`127.0.0.1`** (or
-  `localhost`).
+| The page is on | The server is at | Result |
+| :--- | :--- | :--- |
+| `http://localhost` | `ws://` on the same machine | Works |
+| `http://localhost` | `ws://` on another machine | Works |
+| `https://` | `wss://` with a valid certificate | Works |
+| `https://` | `ws://` on another machine | The browser blocks the connection |
+| `http://` on another machine | Any | No microphone and no Web Crypto, so no connection |
 
-What this means in practice:
+For `wss://`, write the scheme in the **IP** field, for example `wss://assistant.example.org`. The
+page uses `ws://` when the field has no scheme.
 
-| Page served from | hivemind-core reachable at | Works? |
-|---|---|---|
-| `http://localhost` or local file | `ws://127.0.0.1:5678` | Yes |
-| `https://…` (e.g. the hosted demo) | `wss://<host>:5678` (TLS hivemind-core) | Yes |
-| `https://…` | `ws://<remote-host>:5678` (plain ws://) | No (blocked) |
-| `http://<lan-ip>` | `ws://<remote-host>` | Browser-dependent, avoid |
+## The server side
 
-To reach a remote hivemind-core instance from the hosted (`https://`) demo,
-hivemind-core's WebSocket must terminate TLS (`wss://`). For purely local
-experiments, serve the page on `localhost` and use plain `ws://` to
-`127.0.0.1`.
+The server decides which speech recognition and which skills run. The page cannot choose them.
 
-## Network access on first load
+### The key of the page
 
-`src/index.html` pulls its dependencies from CDNs at runtime:
+At the first connection, HiveMind-js makes a private key and saves it in `localStorage`. The server
+keeps the matching public key and refuses another key for that client. The browser has one key for
+each combination of the page server (address and port), **IP**, **Port** and **Access Key**. You
+get another key when you do one of these:
 
-- [HiveMind-js](https://github.com/JarbasHiveMind/HiveMind-js) (WebSocket client
-  and crypto shims)
-- `onnxruntime-web` (runs the VAD model)
-- `@ricky0123/vad-web` (the VAD itself)
-- Bulma CSS (styling)
+- use another browser, or clear the site data
+- serve the page on another address or port
+- write another value in **IP** or **Port**, for example `localhost` for `127.0.0.1`
 
-When the matching Settings option is enabled, two further libraries load on
-demand: [precise-onnx-js](https://github.com/TigreGotico/precise-onnx-js)
-(wake word) and [phoonnx.js](https://github.com/TigreGotico/phoonnx.js)
-(in-browser TTS). Under the default settings neither is fetched.
-
-The page therefore needs network access to load these. Once loaded, the only
-ongoing traffic is the encrypted WebSocket to your hivemind-core instance.
-
-## Microphone permission
-
-Voice capture uses `getUserMedia`, which requires a **secure context**. The
-page must be served over `https://` or from `http://localhost`. Opened any
-other way, the browser will not grant microphone access, and the **Start
-VAD** button will not function.
+Then create a new client, or run `hivemind-core reset-noise-pin NODE_ID`.
 
 ---
-[← Getting started](getting-started.md) · [Home](index.md) · [Audio pipeline →](architecture.md)
+[← Getting started](getting-started.md) · [Home](index.md) · [How it works →](architecture.md)
