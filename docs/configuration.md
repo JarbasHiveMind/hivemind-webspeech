@@ -20,7 +20,7 @@ Open **Settings**, change a value and select **SAVE SETTINGS**.
 | **Wake-word model URL** | Address of a Precise `.onnx` model | A `hey_mycroft` model |
 | **Audio transport** | `base64`, `binary` | `base64` |
 | **Text to speech** | `server-text`, `phoonnx-js` | `server-text` |
-| **phoonnx voice id** | A voice of [phoonnx.js](https://github.com/TigreGotico/phoonnx.js) | `phoonnx_en-US_miro_unicode` |
+| **phoonnx voice id** | The id of a voice in [phoonnx.js](https://github.com/TigreGotico/phoonnx.js), for example `pipertts_en-US_miro` | `phoonnx_en-US_miro_unicode`, which phoonnx.js does not have |
 
 The browser keeps them in `localStorage` as `hivemind-webspeech.settings`. An empty text field
 takes its default.

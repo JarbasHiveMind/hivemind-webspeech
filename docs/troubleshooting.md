@@ -52,9 +52,13 @@ wait, and connect again.
 
 ### `... connection refused before handshake completed`
 
-The browser did not reach the server, the **Password** field is empty and there is no PSK, or the
-server does not offer protocol version 3. Check the address, the port, the password and the version
-of hivemind-core. Then compare your setup with [HTTPS and TLS](configuration.md#https-and-tls).
+When a text follows the close code, it is the reason that the server gave, for example
+`client database unavailable`. Without a text, the usual causes are these: the browser did not
+reach the server, the **Password** field is empty and there is no PSK, or the server does not offer
+protocol version 3.
+
+Check the address, the port, the password and the version of hivemind-core. Then compare your setup
+with [HTTPS and TLS](configuration.md#https-and-tls).
 
 ### `Connection failed: ...`
 
@@ -80,12 +84,12 @@ Serve the page over HTTP, and look for failed requests in the console.
 
 ## The connection drops when you speak
 
-`HiveMind connection lost.` after a sentence means that the audio was too long: above about 1.4
+One cause of `HiveMind connection lost.` after a sentence is audio that is too long: above about 1.4
 seconds with `base64`, or 2 seconds with `binary`
 ([issue 36](https://github.com/JarbasHiveMind/hivemind-webspeech/issues/36)). The audio includes
 about 0.9 seconds that the page adds around your words. The play button on the page plays the audio
-that it sent. The server log has `rejecting invalid Noise transport message`. Select **CONNECT**
-again and speak for a shorter time.
+that it sent. The server log then has `rejecting invalid Noise transport message`. Select
+**CONNECT** again and speak for a shorter time.
 
 ## The page does not hear you
 
