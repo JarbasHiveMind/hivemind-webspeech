@@ -78,7 +78,7 @@ is the PEM text in the `public_key` field of `~/.config/hivemind/hivemind-core/_
 the server. When that file does not exist, the server uses `~/.config/hivemind/_identity.json`.
 Pass the text with real line breaks, not with the `\n` sequences that the file shows.
 
-The [API reference](https://github.com/JarbasHiveMind/HiveMind-js/blob/dev/readme.md#api-reference)
+The [API reference](https://github.com/JarbasHiveMind/HiveMind-js/blob/dev/docs/api.md#connect)
 of HiveMind-js describes both options.
 
 ## HTTPS and TLS
